@@ -60,49 +60,7 @@ categories/{name_lowercase}
   name, keywords ('umbrella, brolly'), iconIndex, colorIndex, createdBy
 ```
 
-## Firebase setup (real app)
 
-1. Go to https://console.firebase.google.com, **Add project**.
-2. **Build > Authentication > Get started > Sign-in method**: enable
-   **Email/Password**.
-3. **Build > Firestore Database > Create database** (pick a location near
-   you, start in **test mode** for class, or paste the rules below).
-4. In a terminal, in this folder:
-   ```bash
-   dart pub global activate flutterfire_cli
-   flutterfire configure
-   ```
-   Pick your project and Android/iOS/Web. This replaces
-   `lib/firebase_options.dart` (the current file is a placeholder).
-5. `flutter run` (this uses `lib/main.dart`, the real Firebase version).
-
-No composite indexes are needed: the two-condition `.where()` uses only
-equality, and sorting by date for the boards happens on the phone.
-
-### Suggested security rules
-
-```
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    function signedIn() { return request.auth != null; }
-
-    match /posts/{id} {
-      allow read: if signedIn();
-      allow create: if signedIn() && request.resource.data.ownerId == request.auth.uid;
-      allow update, delete: if signedIn() && resource.data.ownerId == request.auth.uid;
-    }
-    match /users/{uid} {
-      allow read, write: if signedIn() && request.auth.uid == uid;
-    }
-    match /categories/{id} {
-      allow read: if signedIn();
-      allow create: if signedIn() && request.resource.data.createdBy == request.auth.uid;
-      allow delete: if signedIn() && resource.data.createdBy == request.auth.uid;
-    }
-  }
-}
-```
 
 ## Project layout
 
