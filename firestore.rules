@@ -1,0 +1,58 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+    function data() { return request.resource.data; }
+
+    match /posts/{postId} {
+      allow read: if signedIn();
+
+      allow create: if isMe(data().ownerId)
+        && data().keys().hasOnly(['type', 'title', 'description', 'category',
+             'location', 'date', 'contact', 'resolved', 'ownerId',
+             'ownerEmail', 'photo'])
+        && data().type in ['lost', 'found']
+        && data().title is string && data().title.size() > 0
+        && data().date is string
+        && data().resolved == false
+        && data().photo is string && data().photo.size() < 1000000;
+
+      allow update: if isMe(resource.data.ownerId)
+        && data().ownerId == resource.data.ownerId
+        && data().type == resource.data.type
+        && data().diff(resource.data).affectedKeys().hasOnly(['title',
+             'description', 'category', 'location', 'date', 'contact',
+             'photo', 'resolved'])
+        && data().resolved is bool
+        && data().photo is string && data().photo.size() < 1000000;
+
+      allow delete: if isMe(resource.data.ownerId);
+    }
+
+    match /users/{uid} {
+      allow read: if isMe(uid);
+      allow create: if isMe(uid) && data().karma == 0;
+      allow update: if isMe(uid)
+        && data().diff(resource.data).affectedKeys()
+             .hasOnly(['name', 'karma', 'blocked', 'hidden'])
+        && data().karma is int;
+
+      allow delete: if isMe(uid);
+    }
+
+    match /reports/{reportId} {
+      allow create: if isMe(data().reporterId)
+        && data().postId is string
+        && data().reason is string && data().reason.size() < 500;
+    }
+
+    match /categories/{categoryId} {
+      allow read: if signedIn();
+      allow create: if isMe(data().createdBy)
+        && data().name is string && data().name.size() > 0;
+      allow delete: if isMe(resource.data.createdBy);
+    }
+  }
+}
