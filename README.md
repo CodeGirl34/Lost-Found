@@ -1,18 +1,21 @@
-# Lost & Found
+# Lost & Found Campus
 
 A Flutter app where students pin what they **lost** or **found** on campus,
-like sticky notes on a corkboard.
+like sticky notes on a corkboard. Built on the lab 4 code (login screen,
+bottom nav bar, app theme) and using only the backend the course teaches:
+**Firebase Auth** and **Cloud Firestore**.
 
-## Run the demo
+## Run it
 
 ```bash
 flutter pub get
-flutter run -t lib/main_demo.dart          # phone/emulator
-flutter run -d chrome -t lib/main_demo.dart  # browser
+flutter run                 # phone/emulator
+flutter run -d chrome       # browser
 ```
 
-Demo mode keeps everything in memory with sample posts. Any email and an
-8+ character password signs you in.
+The app is connected to the Firebase project `lost-and-found-campus-284f4`
+(see "Firebase setup" below). Sign up with a real email address and open the
+verification link Firebase sends you.
 
 ## What's inside
 
@@ -60,17 +63,50 @@ categories/{name_lowercase}
   name, keywords ('umbrella, brolly'), iconIndex, colorIndex, createdBy
 ```
 
+## Firebase setup (real app)
 
+**Already done** for project `lost-and-found-campus-284f4` (console:
+https://console.firebase.google.com/project/lost-and-found-campus-284f4):
+Email/Password sign-in is on, Firestore is created (europe-west1), the rules in
+`firestore.rules` are published, and Web/Android/iOS apps are registered with
+their keys in `lib/firebase_options.dart`. Just run `flutter run`.
+
+To set it up again from scratch (e.g. on another account):
+
+1. Go to https://console.firebase.google.com, **Add project**.
+2. **Build > Authentication > Get started > Sign-in method**: enable
+   **Email/Password**.
+3. **Build > Firestore Database > Create database** (pick a location near
+   you, start in **test mode** for class, or paste the rules below).
+4. In a terminal, in this folder:
+   ```bash
+   dart pub global activate flutterfire_cli
+   flutterfire configure
+   ```
+   Pick your project and Android/iOS/Web. This replaces
+   `lib/firebase_options.dart`.
+5. `flutter run`.
+
+No composite indexes are needed: the two-condition `.where()` uses only
+equality, and sorting by date for the boards happens on the phone.
+
+### Security rules
+
+The rules live in `firestore.rules` (posts: anyone signed in reads, only the
+owner creates/edits/deletes, owner and type can't change, photo under 1 MB;
+users: only you read/write your own profile; categories: only the creator
+deletes). Publish changes with `firebase deploy --only firestore:rules`
+(the repo has `firebase.json` and `.firebaserc`) or paste the file into
+Firestore > Rules > Publish.
 
 ## Project layout
 
 ```
 lib/
-  main.dart / main_demo.dart   real app / demo entry points
-  firebase_options.dart        placeholder, replaced by flutterfire configure
-  demo/demo_mode.dart          in-memory stand-in for Firebase
+  main.dart                    starts Firebase + ALL Firebase code (Auth + Firestore)
+  firebase_options.dart        Firebase keys for Web, Android and iOS
   models/                      Post, Category, UserProfile (fromJson/toJson)
-  services/                    auth_service, firestore_service, photo_service, category_cache
+  services/                    photo_service, category_cache (no Firebase code)
   screens/                     login, register, verify_email, auth_gate, bottom_nav_bar,
                                board (Lost/Found), post, post_detail, profile,
                                folders, category_folder
